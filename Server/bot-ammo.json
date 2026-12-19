@@ -1,0 +1,35 @@
+{
+  "enabled": null,
+  "rounds": {
+    "V SUB": {
+      "minimumTier": 2,
+      "pmc": 0.15,
+      "boss": 0.1,
+      "scav": 0.04
+    },
+    "BCP SUB": {
+      "minimumTier": 4,
+      "pmc": 0.15,
+      "boss": 0.15,
+      "scav": 0.0
+    },
+    "APC+": {
+      "minimumTier": 5,
+      "pmc": 0.15,
+      "boss": 0.15,
+      "scav": 0.0
+    },
+    "DVC12 +P": {
+      "minimumTier": 6,
+      "pmc": 0.1,
+      "boss": 0.1,
+      "scav": 0.0
+    },
+    "TTV": {
+      "minimumTier": 6,
+      "pmc": 0.1,
+      "boss": 0.05,
+      "scav": 0.0
+    }
+  }
+}
