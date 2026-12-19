@@ -12,7 +12,7 @@ Five Delta Force ammunition types for SPT 4.1.6, with loose rounds, 50-round box
 
 ## Installation
 
-Download **Hawks-Delta-Ammunition-0.1.7.zip** from [Releases](https://github.com/Hawksw0rth233/Hawks-Delta-Ammunition/releases/latest). Extract into the SPT root alongside BepInEx and SPT_Runtime. Keep the Fika .bytes file beside the client DLL. It contains the optional Fika adapter and loads only when Fika is present. Install the same client files on each participating machine.
+Download **Hawks-Delta-Ammunition-0.1.8.zip** from [Releases](https://github.com/Hawksw0rth233/Hawks-Delta-Ammunition/releases/latest). Extract into the SPT root alongside BepInEx and SPT_Runtime. Keep the Fika .bytes file beside the client DLL. It contains the optional Fika adapter and loads only when Fika is present. Install the same client files on each participating machine.
 
 ## F12 settings
 

@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace Hawks.DeltaAmmo.Client
 {
-    [BepInPlugin("team.aminus.delta-ammo.effects", "Hawks's Delta Ammunition", "0.1.7")]
+    [BepInPlugin("team.aminus.delta-ammo.effects", "Hawks's Delta Ammunition", "0.1.8")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
