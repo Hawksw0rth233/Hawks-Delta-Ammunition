@@ -1,6 +1,18 @@
 {
   "enabled": null,
   "rounds": {
+    "CT": {
+      "minimumTier": 4,
+      "pmc": 0.1,
+      "boss": 0.1,
+      "scav": 0.0
+    },
+    "7N30": {
+      "minimumTier": 6,
+      "pmc": 0.1,
+      "boss": 0.1,
+      "scav": 0.0
+    },
     "V SUB": {
       "minimumTier": 2,
       "pmc": 0.15,

@@ -11,7 +11,7 @@ using UnityEngine;
 
 namespace Hawks.DeltaAmmo.Client
 {
-    [BepInPlugin("team.aminus.delta-ammo.effects", "Hawks's Delta Ammunition", "0.1.8")]
+    [BepInPlugin("team.aminus.delta-ammo.effects", "Hawks's Delta Ammunition", "0.1.9")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Plugin : BaseUnityPlugin
     {
@@ -23,7 +23,7 @@ namespace Hawks.DeltaAmmo.Client
             {
                 patches.PatchAll(typeof(Plugin).Assembly);
                 StartCoroutine(AmmoInfo.Register(Logger));
-                Logger.LogInfo("TTV, SUB and DVC12 +P effects ready");
+                Logger.LogInfo("CT, TTV, SUB and DVC12 +P effects ready");
             }
             catch
             {
@@ -46,6 +46,24 @@ namespace Hawks.DeltaAmmo.Client
         > Hits = new();
 
         internal static void Reset() => Hits = new();
+
+        static void Prefix(EBodyPart __0, ref float __1, DamageInfo __2)
+        {
+            if (
+                __1 > 0f
+                && __2.DamageType == EDamageType.Bullet
+                && __2.SourceId == Rules.Ct
+                && !__2.OverDamageFrom.HasValue
+                && (
+                    __0
+                    is EBodyPart.LeftArm
+                        or EBodyPart.RightArm
+                        or EBodyPart.LeftLeg
+                        or EBodyPart.RightLeg
+                )
+            )
+                __1 *= Rules.CtMultiplier;
+        }
 
         static void Postfix(
             ActiveHealthController __instance,

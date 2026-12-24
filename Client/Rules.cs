@@ -59,6 +59,8 @@ namespace Hawks.DeltaAmmo.Client
 
     internal static class Rules
     {
+        public const string Ct = "df0000000000037200000002";
+        public const float CtMultiplier = 1.75f;
         public const string Ttv = "df0000000000037280500003";
         public const string Dvc = "df0000000000037130500002";
         public const string Bcp = "df0000000000037280400002";

@@ -37,6 +37,8 @@ public sealed class Crafts(HideoutTable hideout, TemplateTable templates) : IOnL
             {
                 "V SUB" => (Whisper, Blue, 150, 3600),
                 "BCP SUB" => (Whisper, Blue, 100, 7200),
+                "CT" => ("56d59d3ad2720bdb418b4577", Red, 100, 7200),
+                "7N30" => ("5c925fa22e221601da359b7b", Green, 60, 14400),
                 "TTV" => (Bcp, Green, 60, 14400),
                 "APC+" => (M855, Red, 80, 10800),
                 "DVC12 +P" => ("6a07208057b2695f9d001e63", Green, 60, 14400),

@@ -3,7 +3,7 @@
     <TargetFramework>netstandard2.1</TargetFramework>
     <LangVersion>latest</LangVersion>
     <AssemblyName>Hawks.DeltaAmmo.Fika</AssemblyName>
-    <Version>0.1.8</Version>
+    <Version>0.1.9</Version>
     <FikaCore Condition="'$(FikaCore)' == ''"
       >$(SPTRoot)/BepInEx/plugins/Fika/Fika.Core.dll</FikaCore>
   </PropertyGroup>

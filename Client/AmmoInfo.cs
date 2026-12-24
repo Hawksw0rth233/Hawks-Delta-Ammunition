@@ -1,13 +1,15 @@
 using System.Collections;
-using System.Linq;
+using System.Collections.Generic;
 using BepInEx.Logging;
 using Comfort.Common;
 using EFT;
 using EFT.InventoryLogic;
+using HarmonyLib;
 using UnityEngine;
 
 namespace Hawks.DeltaAmmo.Client
 {
+    [HarmonyPatch(typeof(AmmoTemplate), nameof(AmmoTemplate.GetCachedReadonlyQualities))]
     internal static class AmmoInfo
     {
         private enum Effect
@@ -17,6 +19,7 @@ namespace Hawks.DeltaAmmo.Client
             Hearing,
             Slow,
             Flinch,
+            LimbDamage,
         }
 
         private static string Text(string en, string ch, string jp)
@@ -42,25 +45,46 @@ namespace Hawks.DeltaAmmo.Client
                 && Singleton<ItemFactory>.Instance.ItemTemplates?.Count > 0
             );
             var templates = Singleton<ItemFactory>.Instance.ItemTemplates;
-            foreach (string id in new[] { Rules.Ttv, Rules.Bcp, Rules.VSub, Rules.Dvc })
+            foreach (string id in new[] { Rules.Ttv, Rules.Bcp, Rules.VSub, Rules.Dvc, Rules.Ct })
             {
                 if (!templates.TryGetValue(id, out var item) || !(item is AmmoTemplate ammo))
                     continue;
-                if (id == Rules.Ttv)
-                    TtvMode.Ammo = ammo;
-                Add(ammo, id);
+                // Warm existing lists too, including items constructed before patch registration.
+                ammo.GetCachedReadonlyQualities();
                 log.LogInfo("Registered EFT ammo qualities for " + id);
             }
         }
 
-        internal static void Add(AmmoTemplate ammo, string id)
+        [HarmonyPostfix]
+        private static void RestoreRows(AmmoTemplate __instance, List<ItemAttribute> __result)
         {
-            var attributes = ammo.GetCachedReadonlyQualities();
+            if (__result == null)
+                return;
+
+            string id = __instance._id;
+            if (
+                id != Rules.Ttv
+                && id != Rules.Bcp
+                && id != Rules.VSub
+                && id != Rules.Dvc
+                && id != Rules.Ct
+            )
+                return;
+
+            if (id == Rules.Ttv)
+                TtvMode.Ammo = __instance;
+            Add(__result, id);
+        }
+
+        // Ammo stores this exact list. Never re-enter the patched getter or replace the list.
+        private static void Add(List<ItemAttribute> attributes, string id)
+        {
             void Row(Effect key, float number, System.Func<string> label, System.Func<string> value)
             {
-                if (attributes.Any(a => Equals(a.Id, key)))
-                    return;
-                ammo.SafelyAddQualityToList(
+                foreach (var attribute in attributes)
+                    if (attribute?.Id is Effect existing && existing == key)
+                        return;
+                attributes.Add(
                     new ItemAttribute(key)
                     {
                         Name = key.ToString(),
@@ -75,6 +99,14 @@ namespace Hawks.DeltaAmmo.Client
             }
             switch (id)
             {
+                case Rules.Ct:
+                    Row(
+                        Effect.LimbDamage,
+                        Rules.CtMultiplier,
+                        () => Text("Direct limb damage", "四肢直击伤害", "四肢への直撃ダメージ"),
+                        () => $"×{Rules.CtMultiplier:0.##}"
+                    );
+                    break;
                 case Rules.Ttv:
                     Row(
                         Effect.LightBleed,

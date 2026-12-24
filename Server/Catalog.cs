@@ -61,6 +61,7 @@ public sealed class Catalog(
                 "300cbj_1173" => "bullets_300ammo_1224",
                 "300437_1346" or "300437_1437" => "bullets_ammobox_1439",
                 "556x45_1462" => "props_ammo_765",
+                "9x19_1511" or "9x19_1537" => "props_ammobox_9x19_1343",
                 "58x42_1515" => "props_ammobox_58x42_1340",
                 _ => throw new InvalidOperationException(Mesh),
             };
@@ -165,6 +166,44 @@ public sealed class Catalog(
             En: "An overpressure 5.8x42mm DVC12 cartridge. A revised propellant blend softens the kick, making it easier to keep successive shots on target. Hits briefly slow the target and disrupt their aim.",
             Ch: "5.8x42 毫米 DVC12 的超压装药型。改良的发射药配方减轻了射击时的后坐冲击，连续射击时更容易将准星保持在目标上。命中时会使目标短暂减速，并扰乱其瞄准。",
             Jp: "5.8x42mm DVC12の高圧仕様。改良された発射薬により反動が抑えられ、連射時にも照準を維持しやすい。命中した相手の移動速度を一時的に低下させ、照準を乱す。"
+        ),
+        new(
+            Source: "37200000002",
+            Donor: "56d59d3ad2720bdb418b4577",
+            Mesh: "9x19_1511",
+            Name: "9x19mm CT",
+            Short: "CT",
+            Damage: 54,
+            Pen: 0,
+            Armor: 33,
+            Velocity: 457,
+            Recoil: 0,
+            Color: "violet",
+            Price: 5,
+            Level: 3,
+            Flea: 790,
+            En: "A 9x19mm cartridge designed for unarmored targets. Direct hits to arms and legs deal 1.75 times normal damage. Damage transferred from another body part receives no extra multiplier.",
+            Ch: "9×19 毫米四肢特化弹，几乎没有穿透能力。直接命中手臂或腿部时造成 1.75 倍伤害，其他部位转移来的伤害不再加成。",
+            Jp: "四肢への命中に特化した9×19mm弾。腕と脚への直撃ダメージが1.75倍になる。ほかの部位からの余剰ダメージには適用されない。"
+        ),
+        new(
+            Source: "37200500002",
+            Donor: "5efb0da7a29a85116f6ea05f",
+            Mesh: "9x19_1537",
+            Name: "9x19mm 7N30",
+            Short: "7N30",
+            Damage: 40,
+            Pen: 50,
+            Armor: 47,
+            Velocity: 560,
+            Recoil: 15,
+            Color: "yellow",
+            Price: 8,
+            Level: 4,
+            Flea: 1260,
+            En: "A high-penetration 9x19mm cartridge. Inexpensive propellant keeps the cost down at the expense of heavier recoil.",
+            Ch: "9×19 毫米高穿透弹。采用廉价发射药降低成本，代价是射击后坐力更大。",
+            Jp: "貫通力の高い9×19mm弾。安価な発射薬で製造費を抑えた代わりに反動が大きくなった。"
         ),
     ];
 
