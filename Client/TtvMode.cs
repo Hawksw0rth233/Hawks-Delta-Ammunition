@@ -27,9 +27,36 @@ namespace Hawks.DeltaAmmo.Client
         public static event Action Changed;
         static ConditionalWeakTable<Player, ConditionalWeakTable<object, HitWindow>> chains = new();
 
+        // BepInEx may create a header before the first Bind.
+        private static void ImportLegacySettings(ConfigFile config)
+        {
+            try
+            {
+                var path = config.ConfigFilePath;
+                var legacy = Path.Combine(
+                    Path.GetDirectoryName(path),
+                    "team.aminus.delta-ammo.effects.cfg"
+                );
+                if (!File.Exists(legacy))
+                    return;
+                if (
+                    File.Exists(path)
+                    && File.ReadLines(path).Any(line => line.TrimStart().StartsWith("["))
+                )
+                    return;
+                File.Copy(legacy, path, true);
+                config.Reload();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                Debug.LogWarning("[Delta Ammo] Could not import previous settings: " + ex.Message);
+            }
+        }
+
         internal static void Initialize(Plugin plugin)
         {
             runner = plugin;
+            ImportLegacySettings(plugin.Config);
             plugin.Config.Bind(
                 "AI",
                 "Use Delta ammunition",

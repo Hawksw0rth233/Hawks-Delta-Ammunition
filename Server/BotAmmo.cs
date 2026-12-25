@@ -51,12 +51,11 @@ public sealed class BotAmmo(
             var directory = paths.GetAbsolutePathToModFolder(typeof(BotAmmo).Assembly);
             var settings = Read(Path.Combine(directory, "bot-ammo.json"));
             // Dedicated servers can override the local F12 preference without installing BepInEx.
-            var cfg = Path.GetFullPath(
-                Path.Combine(
-                    directory,
-                    "../../../../BepInEx/config/team.aminus.delta-ammo.effects.cfg"
-                )
-            );
+            var configDir = Path.GetFullPath(Path.Combine(directory, "../../../../BepInEx/config"));
+            var cfg = Path.Combine(configDir, "team.aminus.delta-ammo.cfg");
+            // The server can start before the updated client imports the previous F12 settings.
+            if (!File.Exists(cfg))
+                cfg = Path.Combine(configDir, "team.aminus.delta-ammo.effects.cfg");
             if (!(settings.Enabled ?? (File.Exists(cfg) && LocalSwitch(File.ReadLines(cfg)))))
                 return Task.CompletedTask;
 

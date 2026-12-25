@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace Hawks.DeltaAmmo.Client
 {
-    [BepInPlugin("team.aminus.delta-ammo.effects", "Hawks's Delta Ammunition", "0.1.9")]
+    [BepInPlugin("team.aminus.delta-ammo", "Hawks's Delta Ammunition", "0.1.9")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Bootstrap : BepInEx.Unity.IL2CPP.BasePlugin
     {
