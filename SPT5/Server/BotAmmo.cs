@@ -35,9 +35,9 @@ public sealed class BotAmmo(
                 continue;
             var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
             if (pair.Length == 2 && pair[0] == "Use Delta ammunition")
-                return bool.TryParse(pair[1], out bool enabled) && enabled;
+                return !bool.TryParse(pair[1], out bool enabled) || enabled;
         }
-        return false;
+        return true;
     }
 
     internal static Settings Read(string file) =>
@@ -48,6 +48,11 @@ public sealed class BotAmmo(
     {
         try
         {
+            // Some weapon mods register after Peacekeeper. Resolve their filters even with AI off.
+            foreach (var round in Catalog.Rounds)
+                if (round.Carton != null && templates.Items.ContainsKey(round.Id))
+                    Catalog.LinkSlots(templates, round);
+
             var directory = paths.GetAbsolutePathToModFolder(typeof(BotAmmo).Assembly);
             var settings = Read(Path.Combine(directory, "bot-ammo.json"));
             // Dedicated servers can override the local F12 preference without installing BepInEx.
@@ -56,20 +61,13 @@ public sealed class BotAmmo(
             // The server can start before the updated client imports the previous F12 settings.
             if (!File.Exists(cfg))
                 cfg = Path.Combine(configDir, "team.aminus.delta-ammo.effects.cfg");
-            if (!(settings.Enabled ?? (File.Exists(cfg) && LocalSwitch(File.ReadLines(cfg)))))
+            if (!(settings.Enabled ?? (!File.Exists(cfg) || LocalSwitch(File.ReadLines(cfg)))))
                 return Task.CompletedTask;
 
             int added = 0;
             foreach (var (name, bot) in bots.Types)
             {
-                var role = name.ToLowerInvariant() switch
-                {
-                    "pmcusec" or "pmcbear" or "usec" or "bear" => "Pmc",
-                    "assault" or "cursedassault" => "Scav",
-                    "pmcbot" or "exusec" => "Boss",
-                    var s when s.StartsWith("boss") || s.StartsWith("follower") => "Boss",
-                    _ => null,
-                };
+                var role = RoleFor(name);
                 if (role != null && bot?.BotInventory?.Ammo is Pool pool)
                     added += Add(pool, role, 7, settings, templates);
             }
@@ -109,6 +107,23 @@ public sealed class BotAmmo(
         return added;
     }
 
+    internal static string? RoleFor(string name) => name.ToLowerInvariant() switch
+    {
+        "pmcusec" or "pmcbear" or "usec" or "bear" => "Pmc",
+        "assault" or "assaultgroup" or "cursedassault" or "marksman" or "crazyassault"
+            or "crazyassaultevent" or "infectedassault" => "Scav",
+        // Leave scripted non-combatants, tutorials and vehicle weapons alone.
+        "civilian" or "gifter" or "assaulttutorial" or "shooterbtr"
+            or "infectedcivil" or "infectedlaborant" or "infectedscreamer" => null,
+        "exusec" or "exusecfree" or "blackdivision" or "arenafighterevent"
+            or "peacemaker" or "sentry" or "skier" or "vsrf" or "vsrfsniper"
+            or "tagillahelperagro" or "ravangezryachiyevent" or "infectedpmc"
+            or "infectedtagilla" or "spiritspring" or "spiritwinter" => "Boss",
+        var s when s.StartsWith("boss") || s.StartsWith("follower")
+            || s.StartsWith("pmcbot") || s.StartsWith("sectant") => "Boss",
+        _ => null,
+    };
+
     internal static int Add(
         Pool pool,
         string role,
@@ -117,43 +132,53 @@ public sealed class BotAmmo(
         TemplateTable templates
     )
     {
-        int added = 0;
+        // The same allocation runs on native inventories and optional APBS working pools.
+        double share = role switch { "Pmc" => .18, "Boss" => .23, "Scav" => .12, _ => 0 };
+        if (share == 0) return 0;
+        var candidates = new Dictionary<string, Dictionary<MongoId, double>>();
+        var ids = Catalog.Rounds.Select(r => (MongoId)r.Id).ToHashSet();
         foreach (var round in Catalog.Rounds)
         {
-            if (
-                !settings.Rounds.TryGetValue(round.Short, out var rule)
-                || tier < rule.MinimumTier
-                || !templates.Items.TryGetValue(round.Id, out var item)
-                || item.Properties?.Caliber is not string caliber
-            )
+            if (!settings.Rounds.TryGetValue(round.Short, out var rule)
+                || tier < rule.MinimumTier || !templates.Items.TryGetValue(round.Id, out var item)
+                || item.Properties?.Caliber is not string caliber)
                 continue;
-            double ratio = role switch
-            {
-                "Pmc" => rule.Pmc,
-                "Boss" => rule.Boss,
-                "Scav" => rule.Scav,
-                _ => 0,
-            };
-            if (ratio <= 0 || ratio > 1)
-                continue;
+            var weight = role switch { "Pmc" => rule.Pmc, "Boss" => rule.Boss, _ => rule.Scav };
+            if (!(weight > 0 && weight <= 1)) continue;
             if (!pool.TryGetValue(caliber, out var ammo))
             {
-                // APBS ships without a 5.8x42 pool. Keep standard DVC12 available alongside +P.
-                if (round.Donor != Catalog.Dvc || !templates.Items.ContainsKey(round.Donor))
-                    continue;
+                if (round.Donor != Catalog.Dvc || !templates.Items.ContainsKey(round.Donor)) continue;
                 pool[caliber] = ammo = new() { [round.Donor] = 100 };
             }
-            // Respect empty pools and the relative weights in custom presets.
-            if (ammo.Count == 0)
-                continue;
-            var baseline = ammo.GetValueOrDefault(round.Donor);
-            if (baseline <= 0)
-                baseline = ammo.Where(pair => !Catalog.Rounds.Any(r => r.Id == pair.Key.ToString()))
-                    .Select(pair => pair.Value)
-                    .DefaultIfEmpty()
-                    .Max();
-            if (baseline > 0 && ammo.TryAdd(round.Id, baseline * ratio))
-                added++;
+            double score = 0, total = 0, comparable = 0;
+            foreach (var (id, value) in ammo)
+            {
+                if (ids.Contains(id) || value <= 0 || !templates.Items.TryGetValue(id, out var original)
+                    || original.Properties?.PenetrationPower is not { } pen) continue;
+                total += value;
+                if (pen + 3 >= round.Pen) comparable += value;
+                double gap = Math.Abs((double)pen - round.Pen) / 10
+                    + Math.Abs((double)(original.Properties.Damage ?? 0) - round.Damage) / 40;
+                score += value / (1 + gap * gap);
+            }
+            if (total <= 0 || comparable <= 0) continue;
+            if (!candidates.TryGetValue(caliber, out var choices))
+                candidates[caliber] = choices = new();
+            choices[round.Id] = weight * score / total * Math.Min(1, 4 * comparable / total);
+        }
+
+        int added = 0;
+        foreach (var (caliber, choices) in candidates)
+        {
+            var ammo = pool[caliber];
+            double original = ammo.Where(p => !ids.Contains(p.Key) && p.Value > 0).Sum(p => p.Value);
+            double sum = choices.Values.Sum();
+            // Sparse or poor matches get less. Do not multiply the budget by the number of variants.
+            double fraction = share * Math.Min(1, sum / (role == "Scav" ? .02 : .12));
+            double budget = original * fraction / (1 - fraction);
+            if (sum <= 0 || !double.IsFinite(budget) || budget <= 0) continue;
+            foreach (var (id, score) in choices)
+                if (score > 0 && ammo.TryAdd(id, budget * score / sum)) added++;
         }
         return added;
     }

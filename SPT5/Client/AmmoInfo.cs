@@ -24,11 +24,11 @@ namespace Hawks.DeltaAmmo.Client
             if (__result == null)
                 return;
             string id = __instance._id.ToString();
-            if (id is not (Rules.Ttv or Rules.Bcp or Rules.VSub or Rules.Dvc or Rules.Ct))
+            if (!id.StartsWith("df00000000000", System.StringComparison.Ordinal))
                 return;
             if (id == Rules.Ttv)
                 TtvMode.Ammo = __instance;
-            if (id == Rules.Ct && __instance.PenetrationPower == 0)
+            if (__instance.PenetrationPower == 0)
                 AmmoInfo.EnsureZeroPenetration(__result);
             AmmoInfo.Add(__result, id);
         }
@@ -43,7 +43,7 @@ namespace Hawks.DeltaAmmo.Client
             Hearing,
             Slow,
             Flinch,
-            LimbDamage,
+            LimbDamage, Burn, Burst, Repeat, Impact, Zones,
         }
 
         private static string Text(string en, string ch, string jp)
@@ -107,7 +107,7 @@ namespace Hawks.DeltaAmmo.Client
                 Effect.Hearing => EItemAttributeId.Loudness,
                 Effect.Slow => EItemAttributeId.ChangeMovementSpeed,
                 Effect.Flinch => EItemAttributeId.ChangeTurningSpeed,
-                Effect.LimbDamage => EItemAttributeId.ArmorZone,
+                Effect.LimbDamage or Effect.Zones or Effect.Impact or Effect.Repeat or Effect.Burn or Effect.Burst => EItemAttributeId.ArmorZone,
                 _ => throw new System.ArgumentOutOfRangeException(nameof(key)),
             };
 
@@ -186,20 +186,50 @@ namespace Hawks.DeltaAmmo.Client
                             () => EItemAttributeDisplayType.Compact
                         ),
                         // FullStringValue is a row-wide tooltip. Keep its empty EFT default.
-                        StringValue = value,
+                        StringValue = (System.Func<string>)(() => TtvMode.Percent == 0 ? Text("Off", "关闭", "オフ") : value()),
                     }
                 );
             }
             switch (id)
             {
+                case Special.Cinder:
+                case Special.Dragon:
+                    Row(Effect.Burn, 6, () => Text("Burn", "灼烧", "燃焼"), () => $"{2 * TtvMode.Strength:0.##} HP/s × 3 s");
+                    break;
+                case Special.Ply1:
+                case Special.Ply2:
+                case Special.Ply3:
+                    Row(Effect.Burst, 15, () => Text("Burst recoil", "连射后坐力", "連射反動"), () => $"−{3 * TtvMode.Strength:0.##}% → −{15 * TtvMode.Strength:0.##}%");
+                    break;
+                case Special.Pab:
+                    Row(Effect.Repeat, 15, () => Text("Repeat hit (same part)", "同部位追击", "同部位への連続命中"), () => $"+{15 * TtvMode.Strength:0.##}% / 2 s");
+                    break;
+                case Special.Ht:
+                case Special.HtPlus:
+                case Special.Duplex:
+                    float scale = id == Special.Ht ? 1.5f : id == Special.HtPlus ? 1.8f : 1.35f;
+                    Row(Effect.Impact, scale, () => Text("Blunt damage", "钝伤", "打撲ダメージ"), () => $"×{TtvMode.Adjust(scale):0.##}");
+                    break;
+                case Special.FmjSt:
+                case Special.ApSt:
+                    Row(Effect.Zones, .72f, () => Text("Stomach / limbs", "腹部及四肢", "腹部・四肢"), () => $"×{TtvMode.Adjust(.72f):0.###}");
+                    break;
+                case Special.BtSt:
+                case Special.BsSt:
+                    Row(Effect.Zones, 1.158f, () => Text("Head / stomach / limbs", "头 / 腹 / 四肢", "頭 / 腹 / 四肢"),
+                        () => $"{TtvMode.Adjust(1.158f):0.###} / {TtvMode.Adjust(id == Special.BtSt ? 1f : 1.105f):0.###} / {TtvMode.Adjust(.875f):0.###}");
+                    break;
+                case Special.Ct45:
+                case Special.Ct46:
                 case Rules.Ct:
                     Row(
                         Effect.LimbDamage,
-                        Rules.CtMultiplier,
+                        Special.Limb(id),
                         () => Text("Direct limb damage", "四肢直击伤害", "四肢への直撃ダメージ"),
-                        () => $"×{Rules.CtMultiplier:0.##}"
+                        () => $"×{TtvMode.Adjust(Special.Limb(id)):0.##}"
                     );
                     break;
+                case Special.Tiv:
                 case Rules.Ttv:
                     Row(
                         Effect.LightBleed,
@@ -235,9 +265,11 @@ namespace Hawks.DeltaAmmo.Client
                                 : Text("8 hits / 6 s", "6 秒内 8 发", "6秒以内に8発")
                     );
                     break;
+                case Special.Sub5:
+                case Special.Sub4:
                 case Rules.Bcp:
                 case Rules.VSub:
-                    bool chest = id == Rules.Bcp;
+                    bool chest = id is Rules.Bcp or Special.Sub5;
                     float seconds = Rules.Hearing(id, true, false);
                     Row(
                         Effect.Hearing,
@@ -253,15 +285,20 @@ namespace Hawks.DeltaAmmo.Client
                         () => seconds + Text(" s", " 秒", "秒")
                     );
                     break;
+                case Special.BsPlus:
+                case Special.BtPlus:
+                case Special.Dbp:
+                case Special.Knock:
                 case Rules.Dvc:
                     Row(
                         Effect.Slow,
-                        Rules.SpeedCap,
+                        TtvMode.SpeedCap,
                         () => Text("Movement cap", "命中后移速上限", "命中後の移動速度上限"),
                         () =>
-                            $"{Rules.SpeedCap * 100:0}% / {Rules.SlowSeconds:0.0}"
+                            $"{TtvMode.SpeedCap * 100:0}% / {Rules.SlowSeconds:0.0}"
                             + Text(" s", " 秒", "秒")
                     );
+                    if (id == Special.Knock) break;
                     Row(
                         Effect.Flinch,
                         1,

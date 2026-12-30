@@ -18,10 +18,18 @@ namespace Hawks.DeltaAmmo.Client
         static ConfigEntry<bool> setting;
         static Plugin runner;
         internal static AmmoTemplate Ammo;
-        public static bool Local => setting?.Value == true;
+        public static bool Local => setting?.Value ?? true;
         static bool? remote;
+        static ConfigEntry<int> strength;
+        static int? remotePercent;
+        public static int LocalPercent => strength?.Value ?? 100;
+        public static int Percent => remotePercent ?? LocalPercent;
+        internal static float Strength => Percent / 100f;
+        internal static float Adjust(float factor) => Percent == 100 ? factor : 1f + (factor - 1f) * Strength;
+        internal static float SpeedCap => Math.Max(.05f, Adjust(Rules.SpeedCap));
         public static bool Explosive => remote ?? Local;
-        public static float Damage => (Ammo?.Damage ?? 55) * 2f;
+        public static float Damage => (Ammo?.Damage ?? 55) * 2f * Strength;
+        public static Func<IPlayer, object> ActorKey = player => player;
         public static Func<Player, bool> Owns = p => true;
         public static Action<Player, DamageInfo> Hit = Solo;
         public static event Action Changed;
@@ -60,13 +68,26 @@ namespace Hawks.DeltaAmmo.Client
             plugin.Config.Bind(
                 "AI",
                 "Use Delta ammunition",
-                false,
+                true,
                 "Add Delta rounds to bot ammunition pools on the next SPT server start. Fika uses the server machine's setting."
             );
+            plugin.Config.Bind(
+                "Loot",
+                "Spawn Delta ammo boxes",
+                true,
+                "Include boxed ammunition in map loot and containers on the next server start. Host setting. Does not change loose cartridges or bot loadouts."
+            );
+            plugin.Config.Bind("Loot", "Ammo box weight percent", 100,
+                new ConfigDescription("Relative share of Delta boxes in matched loot pools. Effective on server restart.",
+                    new AcceptableValueRange<int>(0, 300)));
+            strength = plugin.Config.Bind("Effects", "Effect strength percent", 100,
+                new ConfigDescription("Scales special damage, recoil bonuses, flinch, concussion and movement penalties. Zero disables added effects. Fika host decides.",
+                    new AcceptableValueRange<int>(0, 200)));
+            strength.SettingChanged += (_, __) => { if (!remote.HasValue) Reset(); };
             setting = plugin.Config.Bind(
                 "TTV",
                 "Explosive TTV",
-                false,
+                true,
                 "On: 4 hits on the same target in 3 s trigger a 2 m blast (2x base damage). Off: bleeding. Fika host decides."
             );
             setting.SettingChanged += (_, __) =>
@@ -91,16 +112,18 @@ namespace Hawks.DeltaAmmo.Client
                 .Invoke(null, null);
         }
 
-        public static void SetRemote(bool? mode)
+        public static void SetRemote(bool? mode, int percent = 100)
         {
+            remotePercent = mode.HasValue ? percent : null;
             remote = mode;
             Reset();
         }
 
-        static void Reset()
+        public static void Reset()
         {
             chains = new();
             DamageEffects.Reset();
+            Special.ResetRaid();
             Changed?.Invoke();
         }
 

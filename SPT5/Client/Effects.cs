@@ -12,7 +12,7 @@ using UnityEngine;
 
 namespace Hawks.DeltaAmmo.Client
 {
-    [BepInPlugin("team.aminus.delta-ammo", "Hawks's Delta Ammunition", "0.1.9")]
+    [BepInPlugin("team.aminus.delta-ammo", "Hawks's Delta Ammo", "1.0.0")]
     [BepInDependency("com.fika.core", BepInDependency.DependencyFlags.SoftDependency)]
     public sealed class Bootstrap : BepInEx.Unity.IL2CPP.BasePlugin
     {
@@ -47,6 +47,15 @@ namespace Hawks.DeltaAmmo.Client
                 patches.Disable();
                 throw;
             }
+            Special.Runner = this;
+            try { if (!Application.isBatchMode) DragonVisuals.Load(); }
+            catch (Exception ex) { Logger.LogError("Dragon FX setup failed: " + ex); }
+            try
+            {
+                new PolymerShot().Enable();
+                new PolymerRecoil().Enable();
+            }
+            catch (Exception ex) { Logger.LogError("PLY recoil setup failed: " + ex); }
             var rows = new AmmoRowsPatch();
             try
             {
@@ -72,27 +81,18 @@ namespace Hawks.DeltaAmmo.Client
         private static ConditionalWeakTable<
             ActiveHealthController,
             ConditionalWeakTable<object, HitWindow>
-        > Hits = new();
+        > Hits = new(), TivHits = new();
 
-        internal static void Reset() => Hits = new();
+        internal static void Reset() { Hits = new(); TivHits = new(); }
 
         [PatchPrefix]
-        static void Prefix(EBodyPart __0, ref float __1, DamageInfo __2)
+        static void Prefix(ActiveHealthController __instance, EBodyPart __0, ref float __1, DamageInfo __2)
         {
-            if (
-                __1 > 0f
-                && __2.DamageType == EDamageType.Bullet
-                && __2.SourceId == Rules.Ct
-                && !__2.OverDamageFrom.HasValue
-                && (
-                    __0
-                    is EBodyPart.LeftArm
-                        or EBodyPart.RightArm
-                        or EBodyPart.LeftLeg
-                        or EBodyPart.RightLeg
-                )
-            )
-                __1 *= Rules.CtMultiplier;
+            if (__1 > 0 && __2.DamageType is (EDamageType.Bullet or EDamageType.Blunt)
+                && !__2.OverDamageFrom.HasValue && __0 != EBodyPart.Common
+                && __2.SourceId?.StartsWith("df00000000000", StringComparison.Ordinal) == true
+                && TtvMode.Owns(__instance.Player))
+                __1 *= TtvMode.Adjust(Special.Scale(__instance, __0, __2));
         }
 
         [PatchPostfix]
@@ -104,14 +104,18 @@ namespace Hawks.DeltaAmmo.Client
         )
         {
             var ___Player = __instance.Player;
-            if (__2.DamageType != EDamageType.Bullet || !(__result > 0) || ___Player == null)
+            if (TtvMode.Percent == 0 || __2.DamageType != EDamageType.Bullet || !(__result > 0) || ___Player == null
+                || __2.SourceId?.StartsWith("df00000000000", StringComparison.Ordinal) != true
+                || !TtvMode.Owns(___Player))
                 return;
-            if (__2.SourceId == Rules.Ttv)
+            if (__2.SourceId is Special.Dragon or Special.Cinder && __instance.IsAlive
+                && !__2.Blunt && !__2.OverDamageFrom.HasValue && __0 != EBodyPart.Common)
+                Special.Burn(__instance, __0, __2);
+            if (__2.SourceId is Rules.Ttv or Special.Tiv)
             {
                 if (
                     __2.OverDamageFrom.HasValue
                     || __0 == EBodyPart.Common
-                    || !TtvMode.Owns(___Player)
                 )
                     return;
                 if (TtvMode.Explosive)
@@ -122,10 +126,10 @@ namespace Hawks.DeltaAmmo.Client
                 }
                 if (!__instance.IsAlive)
                     return;
-                object shooter = __2.Player?.iPlayer ?? (object)__2.Weapon;
+                object shooter = TtvMode.ActorKey(__2.Player?.iPlayer) ?? (object)__2.Weapon;
                 if (shooter == null)
                     return;
-                var hits = Hits.GetOrCreateValue(__instance)
+                var hits = (__2.SourceId == Special.Tiv ? TivHits : Hits).GetOrCreateValue(__instance)
                     .GetValue(shooter, _ => new HitWindow());
                 var wound = hits.Record(Time.timeAsDouble);
                 if (wound == Wound.Heavy)
@@ -139,18 +143,18 @@ namespace Hawks.DeltaAmmo.Client
             }
             if (!__instance.IsAlive)
                 return;
-            if (__2.SourceId == Rules.Dvc)
+            if (__2.SourceId is Rules.Dvc or Special.Dbp or Special.BtPlus or Special.BsPlus or Special.Knock)
             {
                 // Independent timed entry so stock debuffs cannot extend this limit or be cleared by it.
                 ___Player.UpdateSpeedLimit(
-                    Rules.SpeedCap,
+                    TtvMode.SpeedCap,
                     (Player.ESpeedLimit)904213,
                     Rules.SlowSeconds
                 );
-                if (___Player.IsYourPlayer)
+                if (___Player.IsYourPlayer && __2.SourceId != Special.Knock)
                     ___Player.ProceduralWeaponAnimation?.Shootingg?.CurrentRecoilEffect?.HandRotationRecoilEffect?.AddAccelerationLimitless(
                         0,
-                        -0.35f
+                        -0.35f * TtvMode.Strength
                     );
                 return;
             }
@@ -160,7 +164,7 @@ namespace Hawks.DeltaAmmo.Client
                 __0 == EBodyPart.Chest
             );
             if (seconds > 0)
-                __instance.DoContusion(seconds, 0.55f);
+                __instance.DoContusion(seconds, Math.Min(1f, 0.55f * TtvMode.Strength));
         }
     }
 }

@@ -42,7 +42,9 @@ namespace Hawks.DeltaAmmo.Sync
             Shooter = r.GetInt();
             Sequence = r.GetInt();
             Revision = r.GetInt();
-            Position = new Vector3(r.GetFloat(), r.GetFloat(), r.GetFloat());
+            Position.x = r.GetFloat();
+            Position.y = r.GetFloat();
+            Position.z = r.GetFloat();
         }
     }
 
@@ -80,10 +82,13 @@ namespace Hawks.DeltaAmmo.Sync
                 net.RegisterPacket<TtvEvent, NetPeer>(Receive);
             else
                 net.RegisterPacket<TtvEvent>(Apply);
-            TtvMode.Owns = p => !(p is ObservedPlayer) && (Host || p.IsYourPlayer);
+            // Only the local player and the host's own bots own health.
+            // IL2CPP may expose a base Player wrapper for a remote player.
+            TtvMode.Owns = p => p && (p.IsYourPlayer || (Host && p.IsAI && p is not ObservedPlayer));
+            TtvMode.ActorKey = p => ResolvePlayer(p) ?? (object)p;
             TtvMode.Hit = Report;
-            if (!Host)
-                TtvMode.SetRemote(false);
+            if (!Host) TtvMode.SetRemote(false);
+            else TtvMode.Reset();
         }
 
         static void Destroyed(FikaNetworkManagerDestroyedEvent e)
@@ -93,6 +98,7 @@ namespace Hawks.DeltaAmmo.Sync
             net.UnregisterPacket<TtvEvent>();
             net = null;
             received.Clear();
+            TtvMode.ActorKey = p => p;
             TtvMode.Hit = Solo;
             TtvMode.Owns = p => true;
             TtvMode.SetRemote(null);
@@ -121,6 +127,8 @@ namespace Hawks.DeltaAmmo.Sync
             {
                 Kind = Host ? (TtvMode.Local ? On : Off) : Request,
                 Revision = revision,
+                // Only mode packets use this field for strength. Zero denotes a legacy sender.
+                Sequence = Host ? TtvMode.LocalPercent + 1 : 0,
             };
             net.SendData(ref msg, Ordered);
         }
@@ -131,9 +139,22 @@ namespace Hawks.DeltaAmmo.Sync
             return players != null && players.TryGetValue(id, out var p) ? p : null;
         }
 
+        static FikaPlayer ResolvePlayer(IPlayer player)
+        {
+            if (player == null || net?.CoopHandler?.Players == null) return null;
+            if (player is FikaPlayer direct) return Find(direct.NetId);
+            var profile = player.ProfileId;
+            if (string.IsNullOrEmpty(profile)) return null;
+            foreach (var actor in net.CoopHandler.Players.Values)
+                if (actor && actor.ProfileId == profile) return actor;
+            return null;
+        }
+
         static void Report(Player victim, DamageInfo shot)
         {
-            if (!(victim is FikaPlayer target) || !(shot.Player?.iPlayer is FikaPlayer source))
+            var target = ResolvePlayer(victim);
+            var source = ResolvePlayer(shot.Player?.iPlayer);
+            if (!target || !source || !TtvMode.Owns(victim))
                 return;
             var hit = new TtvEvent
             {
@@ -156,7 +177,7 @@ namespace Hawks.DeltaAmmo.Sync
                 return;
             if (hit.Kind == Request)
             {
-                var mode = new TtvEvent { Kind = TtvMode.Local ? On : Off, Revision = revision };
+                var mode = new TtvEvent { Kind = TtvMode.Local ? On : Off, Revision = revision, Sequence = TtvMode.LocalPercent + 1 };
                 net.SendDataToPeer(ref mode, Ordered, peer);
                 return;
             }
@@ -168,8 +189,7 @@ namespace Hawks.DeltaAmmo.Sync
                 !target
                 || !source
                 || target.IsObservedAI
-                || !(peer.Tag is string name)
-                || name != target.Profile?.Info?.MainProfileNickname
+                || !peer.Player || peer.Player.NetId != target.NetId
                 || !((hit.Position - target.Position).sqrMagnitude <= 9f)
             )
                 return;
@@ -197,8 +217,9 @@ namespace Hawks.DeltaAmmo.Sync
                 if (msg.Revision < revision)
                     return;
                 revision = msg.Revision;
-                if (TtvMode.Explosive != (msg.Kind == On))
-                    TtvMode.SetRemote(msg.Kind == On);
+                int percent = msg.Sequence is >= 1 and <= 201 ? msg.Sequence - 1 : 100;
+                if (TtvMode.Explosive != (msg.Kind == On) || TtvMode.Percent != percent)
+                    TtvMode.SetRemote(msg.Kind == On, percent);
                 return;
             }
             if (

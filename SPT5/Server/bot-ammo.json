@@ -2,10 +2,10 @@
   "enabled": null,
   "rounds": {
     "CT": {
-      "minimumTier": 4,
-      "pmc": 0.1,
-      "boss": 0.1,
-      "scav": 0.0
+      "minimumTier": 1,
+      "pmc": 0.12,
+      "boss": 0.75,
+      "scav": 0.08
     },
     "7N30": {
       "minimumTier": 6,
@@ -15,21 +15,21 @@
     },
     "V SUB": {
       "minimumTier": 2,
-      "pmc": 0.15,
-      "boss": 0.1,
-      "scav": 0.04
+      "pmc": 0.24,
+      "boss": 0.52,
+      "scav": 0.075
     },
     "BCP SUB": {
-      "minimumTier": 4,
-      "pmc": 0.15,
-      "boss": 0.15,
-      "scav": 0.0
+      "minimumTier": 3,
+      "pmc": 0.12,
+      "boss": 0.25,
+      "scav": 0
     },
     "APC+": {
-      "minimumTier": 5,
-      "pmc": 0.15,
-      "boss": 0.15,
-      "scav": 0.0
+      "minimumTier": 3,
+      "pmc": 0.075,
+      "boss": 0.92,
+      "scav": 0
     },
     "DVC12 +P": {
       "minimumTier": 6,
@@ -42,6 +42,258 @@
       "pmc": 0.1,
       "boss": 0.05,
       "scav": 0.0
+    },
+    "LP": {
+      "minimumTier": 1,
+      "pmc": 0.14,
+      "boss": 0.08,
+      "scav": 0.15
+    },
+    "DBP87": {
+      "minimumTier": 1,
+      "pmc": 0.12,
+      "boss": 0.16,
+      "scav": 0.04
+    },
+    "DVP88": {
+      "minimumTier": 3,
+      "pmc": 0.2,
+      "boss": 0.25,
+      "scav": 0
+    },
+    "DBP10": {
+      "minimumTier": 4,
+      "pmc": 0.1,
+      "boss": 0.15,
+      "scav": 0
+    },
+    "DBP10 +P": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "PAB-7": {
+      "minimumTier": 3,
+      "pmc": 0.18,
+      "boss": 0.75,
+      "scav": 0.075
+    },
+    "PLY-I": {
+      "minimumTier": 2,
+      "pmc": 0.14,
+      "boss": 0.19,
+      "scav": 0.025
+    },
+    "PLY-II": {
+      "minimumTier": 4,
+      "pmc": 0.08,
+      "boss": 0.12,
+      "scav": 0
+    },
+    "PLY-III": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "AP 6.8": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "PD12": {
+      "minimumTier": 4,
+      "pmc": 0.14,
+      "boss": 0.28,
+      "scav": 0
+    },
+    "CT .45": {
+      "minimumTier": 1,
+      "pmc": 0.12,
+      "boss": 0.22,
+      "scav": 0.035
+    },
+    "JHP": {
+      "minimumTier": 1,
+      "pmc": 0.24,
+      "boss": 0.38,
+      "scav": 0.05
+    },
+    "#9": {
+      "minimumTier": 1,
+      "pmc": 0.12,
+      "boss": 0.17,
+      "scav": 0.05
+    },
+    "HP": {
+      "minimumTier": 1,
+      "pmc": 0.18,
+      "boss": 0.39,
+      "scav": 0.035
+    },
+    "GT": {
+      "minimumTier": 1,
+      "pmc": 0.32,
+      "boss": 0.72,
+      "scav": 0.17
+    },
+    "Dragon": {
+      "minimumTier": 2,
+      "pmc": 0.02,
+      "boss": 0.035,
+      "scav": 0.002
+    },
+    "TAC-TX": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "BS +P": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "DBR30": {
+      "minimumTier": 1,
+      "pmc": 0.04,
+      "boss": 0.06,
+      "scav": 0.02
+    },
+    "Ultra SX": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "AP .50": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "APZ": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "BT +P": {
+      "minimumTier": 4,
+      "pmc": 0.09,
+      "boss": 0.2,
+      "scav": 0
+    },
+    "APX": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "SUB T5": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "SUB T4": {
+      "minimumTier": 2,
+      "pmc": 0.055,
+      "boss": 0.6,
+      "scav": 0
+    },
+    "M10 RAZOR": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "M3 K-0": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "BT ST": {
+      "minimumTier": 3,
+      "pmc": 0.2,
+      "boss": 0.55,
+      "scav": 0.012
+    },
+    "BS ST+": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "M855 APC": {
+      "minimumTier": 2,
+      "pmc": 0.28,
+      "boss": 1,
+      "scav": 0.07
+    },
+    "DART": {
+      "minimumTier": 3,
+      "pmc": 0.24,
+      "boss": 0.65,
+      "scav": 0.025
+    },
+    "CT 4.6": {
+      "minimumTier": 1,
+      "pmc": 0.18,
+      "boss": 0.35,
+      "scav": 0.035
+    },
+    "FMJ ST": {
+      "minimumTier": 3,
+      "pmc": 0.14,
+      "boss": 0.34,
+      "scav": 0
+    },
+    "AP ST": {
+      "minimumTier": 6,
+      "pmc": 0.05,
+      "boss": 0.05,
+      "scav": 0
+    },
+    "HT": {
+      "minimumTier": 3,
+      "pmc": 0.28,
+      "boss": 0.65,
+      "scav": 0.025
+    },
+    "HT+": {
+      "minimumTier": 4,
+      "pmc": 0.1,
+      "boss": 0.26,
+      "scav": 0
+    },
+    "LS": {
+      "minimumTier": 3,
+      "pmc": 0.025,
+      "boss": 0.23,
+      "scav": 0
+    },
+    "TIV": {
+      "minimumTier": 4,
+      "pmc": 0.055,
+      "boss": 0.07,
+      "scav": 0
+    },
+    "SPALL": {
+      "minimumTier": 3,
+      "pmc": 0.07,
+      "boss": 0.23,
+      "scav": 0
+    },
+    "CINDER": {
+      "minimumTier": 3,
+      "pmc": 0.055,
+      "boss": 0.9,
+      "scav": 0
     }
   }
 }

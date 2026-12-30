@@ -42,7 +42,7 @@ public sealed class Crafts(HideoutTable hideout, TemplateTable templates) : IOnL
                 "TTV" => (Bcp, Green, 60, 14400),
                 "APC+" => (M855, Red, 80, 10800),
                 "DVC12 +P" => ("6a07208057b2695f9d001e63", Green, 60, 14400),
-                _ => throw new InvalidDataException(r.Short),
+                _ => (r.Donor, r.Level == 4 ? Green : r.Level == 3 ? Red : Blue, r.Pack, 3600 * (r.Level - 1)),
             };
             string id = "df50000000000" + r.Source;
             if (recipes.Any(x => x.Id == id))

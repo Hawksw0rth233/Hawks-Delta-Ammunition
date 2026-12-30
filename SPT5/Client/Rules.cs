@@ -70,8 +70,8 @@ namespace Hawks.DeltaAmmo.Client
             SlowSeconds = 1.5f;
 
         public static float Hearing(string id, bool head, bool chest) =>
-            id == Bcp && (head || chest) ? 10f
-            : id == VSub && head ? 7f
+            id is Bcp or Special.Sub5 && (head || chest) ? 10f
+            : id is VSub or Special.Sub4 && head ? 7f
             : 0f;
     }
 }
